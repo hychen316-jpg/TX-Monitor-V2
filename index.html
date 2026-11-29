@@ -17978,6 +17978,8 @@ html.txd-shown #v2-live-page #tx-mfs { display: none !important; }
 <!-- Z31_BAOZ_TXDM_UI_1_4_49_END -->
 <!-- Z31_BAOZ_SV1_UI_1_4_52 -->
 <!-- Z31_BAOZ_SV1_UI_1_4_54：主力賣方卡＋價位梯子改成莊家帳（Argon V1.2.63 SV1-4、上傳器 1.0.17）；舊資料和 1.4.53 一樣 -->
+<!-- Z31_BAOZ_SV1_UI_1_4_58：重點框「這一盤」圖像化：價位標在圖上（框邊、定價、現在＋離定價幾點、框內「莊家兩平 ±m0」），框下面的文字拿掉 -->
+<!-- Z31_BAOZ_SV1_UI_1_4_57：重點框「這一盤」：莊家兩平框畫成一個框（尺線不穿過框）、寫明「莊家兩平 ±m0（≈x 個預期波動）」、加圖例（細線＝定價、粗線＝現在、虛線框＝莊家兩平） -->
 <!-- Z31_BAOZ_SV1_UI_1_4_56：主力賣方卡「一眼看重點」：大字下面一個「重點」框（影子單條件燈號、這一盤走多遠、影子單＋浮動、回測參考）；「非正式」「報價可疑」標在標題列；價位尺、拆帳、避險、沒避險賣方收進「更多」；「停損」改「賠一倍」；價位梯子預設只畫莊家兩平框；影子單目標價（Argon V1.2.70 起：離目標／停損幾點、目標已到） -->
 <!-- Z31_BAOZ_SV1_UI_1_4_55：主力賣方卡的「現在」改用即時合成期貨（market.synthetic，和即時表同一個）；SV1-4 的 pin 改名「沒避險最賺（參考）」 -->
 <style id="z31-baoz-sv1-ui-1-4-52">
@@ -18123,7 +18125,22 @@ html.z31-pro.z31-portrait.z31-w-md #baoz-system-panel:not([hidden]):has(#bz-sv1:
 #baoz-system-panel .bz-sv1 .sv-btr { margin-top: 5px; font-size: 11px; line-height: 1.4; color: var(--bz-muted); }
 #baoz-system-panel .bz-sv1 .sv-mt { position: relative; height: 16px; margin: 3px 2px 1px; }
 #baoz-system-panel .bz-sv1 .sv-mt .t { position: absolute; left: 0; right: 0; top: 7px; height: 2px; border-radius: 1px; background: var(--bz-line); }
-#baoz-system-panel .bz-sv1 .sv-mt .bx { position: absolute; top: 2px; height: 12px; box-sizing: border-box; border: 1px dashed var(--bz-muted); border-radius: 3px; }
+#baoz-system-panel .bz-sv1 .sv-mt .bx { position: absolute; top: 2px; height: 12px; box-sizing: border-box; border: 1px dashed var(--bz-muted); border-radius: 3px; background: var(--bz-surface); background: color-mix(in srgb, var(--bz-muted) 14%, var(--bz-surface)); }   /* 1.4.57：填底色，尺線不穿過框 */
+#baoz-system-panel .bz-sv1 .sv-mlg { margin-top: 1px; font-size: 10.5px; color: var(--bz-muted); }
+/* 1.4.58：這一盤的圖（數字標在圖上） */
+#baoz-system-panel .bz-sv1 .sv-m2 { position: relative; height: 54px; margin: 4px 2px 0; }
+#baoz-system-panel .bz-sv1 .sv-m2 i, #baoz-system-panel .bz-sv1 .sv-m2 span { position: absolute; font-style: normal; white-space: nowrap; }
+#baoz-system-panel .bz-sv1 .sv-m2 .t { left: 0; right: 0; top: 26px; height: 2px; border-radius: 1px; background: var(--bz-line); }
+#baoz-system-panel .bz-sv1 .sv-m2 .bx { top: 17px; height: 20px; box-sizing: border-box; border: 1px dashed var(--bz-muted); border-radius: 3px; background: var(--bz-surface); background: color-mix(in srgb, var(--bz-muted) 14%, var(--bz-surface)); }
+#baoz-system-panel .bz-sv1 .sv-m2 .bxl { top: 17px; line-height: 20px; padding-left: 5px; font-size: 10px; color: var(--bz-muted); }
+#baoz-system-panel .bz-sv1 .sv-m2 .c { top: 19px; width: 1px; height: 16px; background: var(--bz-muted); }
+#baoz-system-panel .bz-sv1 .sv-m2 .m { top: 14px; width: 3px; height: 26px; margin-left: -1.5px; border-radius: 2px; background: var(--bz-ink); }
+#baoz-system-panel .bz-sv1 .sv-m2 .m.out, #baoz-system-panel .bz-sv1 .sv-m2 .lt.out { background: none; }
+#baoz-system-panel .bz-sv1 .sv-m2 .m.out { background: var(--bz-attn); }
+#baoz-system-panel .bz-sv1 .sv-m2 .lt { top: 0; line-height: 13px; font-size: 11.5px; font-weight: 800; color: var(--bz-ink); }
+#baoz-system-panel .bz-sv1 .sv-m2 .lt.out { color: var(--bz-attn); }
+#baoz-system-panel .bz-sv1 .sv-m2 .lb { top: 41px; line-height: 13px; font-size: 10.5px; color: var(--bz-muted); }
+#baoz-system-panel .bz-sv1 .sv-m2 .lb.f0 { color: var(--bz-ink); }
 #baoz-system-panel .bz-sv1 .sv-mt .c { position: absolute; top: 3px; width: 1px; height: 10px; background: var(--bz-muted); }
 #baoz-system-panel .bz-sv1 .sv-mt .m { position: absolute; top: 0; width: 3px; height: 16px; margin-left: -1.5px; border-radius: 2px; background: var(--bz-ink); }
 #baoz-system-panel .bz-sv1 .sv-mt .m.out { background: var(--bz-attn); }
@@ -18511,6 +18528,23 @@ html.z31-pro.z31-portrait.z31-w-md #baoz-system-panel:not([hidden]):has(#bz-sv1:
     M.setAttribute('aria-hidden', 'true');
     return M;
   }
+  function meter2(f0, x, lo, hi, m0, bs) {    /* 1.4.58（Edward 11/29 10:11 圖像化、減少閱讀）：框邊、定價、現在都把數字標在圖上 */
+    var R = Math.max(Math.abs(hi - f0), Math.abs(f0 - lo), Math.abs(x - f0) * 1.08, 1) * 1.25, L0 = f0 - R, out = x < lo || x > hi;
+    function at(p) { return Math.max(0, Math.min(100, (p - L0) / (2 * R) * 100)); }
+    function put(e, p) { var a = at(p); e.style.left = a.toFixed(2) + '%'; e.style.transform = a < 9 ? 'translateX(-4px)' : a > 91 ? 'translateX(calc(-100% + 4px))' : 'translateX(-50%)'; return e; }
+    function fq(p) { return bs === null ? '' : '（期貨≈' + px(p + bs) + '）'; }
+    var M = mk('div', 'sv-m2'), bx = mk('i', 'bx'), c = mk('i', 'c'), m = mk('i', 'm' + (out ? ' out' : ''));
+    M.appendChild(mk('i', 't'));
+    bx.style.left = at(lo).toFixed(2) + '%'; bx.style.width = (at(hi) - at(lo)).toFixed(2) + '%';
+    var bl = mk('span', 'bxl', '莊家兩平 ±' + px(m0)); bl.style.left = at(lo).toFixed(2) + '%';
+    c.style.left = at(f0).toFixed(2) + '%'; m.style.left = at(x).toFixed(2) + '%';
+    M.append(bx, bl, c, m);
+    var lt = put(mk('span', 'lt' + (out ? ' out' : ''), '現在 ' + px(x) + '  ' + sg(x - f0, 0)), x); lt.title = '現在的合成期貨' + fq(x);
+    var l1 = put(mk('span', 'lb', px(lo)), lo), l2 = put(mk('span', 'lb f0', '定價 ' + px(f0)), f0), l3 = put(mk('span', 'lb', px(hi)), hi);
+    l1.title = '莊家兩平下緣' + fq(lo); l2.title = '定價（這一盤開始時的合成期貨）' + fq(f0); l3.title = '莊家兩平上緣' + fq(hi);
+    M.append(lt, l1, l2, l3);
+    return M;
+  }
   function keyBlock(o, D, DU, NF, x, em, dim, cont, sess, C) {
     /* 1.4.56（Edward 21:20「請好好的 review 需要顯示的重點資訊」）：做台指期要的重點，順序＝①有沒有訊號 ②影子單（進場、目標、停損、期貨價）③預期波動 ④這一盤走多遠 */
     var K = mk('div', 'sv-key'), obs = str(o.obs, 80), S = shObs(obs);
@@ -18581,20 +18615,20 @@ html.z31-pro.z31-portrait.z31-w-md #baoz-system-panel:not([hidden]):has(#bz-sv1:
     /* ④ 這一盤走多遠 */
     var fb = n(o.fwd0);
     if (!NF && DU && fb !== null) {
-      var v2 = row('這一盤'), d = x - fb;
-      v2.append('在定價' + (d < 0 ? '下面 ' : '上面 '));
-      bold(v2, px(Math.abs(d)) + ' 點');
-      if (em) v2.append('（' + sg(d / em, 2) + ' 個預期波動）');
+      var v2 = row('這一盤'), d = x - fb;   /* 1.4.58：一句狀態＋圖（數字都在圖上） */
       if (D.lo !== null && D.hi !== null && D.hi > D.lo) {
-        var inBox = x >= D.lo && x <= D.hi;
-        v2.append('・');
-        bold(v2, inBox ? '在莊家兩平框內' : '出了莊家兩平框', inBox ? '' : 'sv-hot');
-        v2.appendChild(meter(fb, x, D.lo, D.hi));
-        v2.appendChild(mk('div', 'sv-small', '框 ' + px(D.lo) + '–' + px(D.hi) + '（定價 ' + px(fb) + ' ± ' + px(D.m0) + '）' +
-          (fq ? '・期貨約 ' + px(D.lo + bs) + '–' + px(D.hi + bs) : '')));
+        var inBox = x >= D.lo && x <= D.hi, m0 = D.m0 !== null && D.m0 > 0 ? D.m0 : (D.hi - D.lo) / 2;
+        bold(v2, inBox ? '在莊家兩平框內' : '出了莊家兩平框' + (x < D.lo ? '（下緣外 ' + px(D.lo - x) + ' 點）' : '（上緣外 ' + px(x - D.hi) + ' 點）'), inBox ? '' : 'sv-hot');
+        if (em) v2.append('・' + sg(d / em, 2) + ' 個預期波動');
+        v2.appendChild(meter2(fb, x, D.lo, D.hi, m0, fq ? bs : null));
+      } else {
+        v2.append('在定價' + (d < 0 ? '下面 ' : '上面 '));
+        bold(v2, px(Math.abs(d)) + ' 點');
+        if (em) v2.append('（' + sg(d / em, 2) + ' 個預期波動）');
       }
-      v2.parentNode.title = '定價＝這一盤開始時的合成期貨；預期波動＝EM ' + px(em) + ' 點。莊家兩平框＝價格一口氣走到框邊、IV 不變，莊家大約把這一盤的租金吐光。' +
-        '11/27 回測：框是「這一盤走多遠」的好尺，但不是撐壓（第一次碰到守住 37%，對照組 40%）';
+      v2.parentNode.title = '定價＝這一盤開始時的合成期貨；預期波動＝EM ' + px(em) + ' 點（只用價平 IV）。莊家兩平＝√(2×租金÷gamma)，用莊家整本選擇權算：價格一口氣走到框邊、IV 不變，莊家大約把這一盤的租金吐光。' +
+        '兩個都在定價時算好、整盤不變，通常差不多大（11/27 回測中位數 1.00 倍）。' +
+        '11/27 回測 175 盤：62% 的盤碰到框邊、收盤還在框內 61%；框是「這一盤走多遠」的尺，不是撐壓（第一次碰到守住 37%，對照組 40%）';
     }
     /* ⑤ 回測參考 */
     var bt = mk('div', 'sv-btr', BT_TXT);
