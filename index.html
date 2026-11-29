@@ -17978,6 +17978,7 @@ html.txd-shown #v2-live-page #tx-mfs { display: none !important; }
 <!-- Z31_BAOZ_TXDM_UI_1_4_49_END -->
 <!-- Z31_BAOZ_SV1_UI_1_4_52 -->
 <!-- Z31_BAOZ_SV1_UI_1_4_54：主力賣方卡＋價位梯子改成莊家帳（Argon V1.2.63 SV1-4、上傳器 1.0.17）；舊資料和 1.4.53 一樣 -->
+<!-- Z31_BAOZ_SV1_UI_1_4_59：主力賣方卡加「台指期指南」條（BaoZ AI V0.1.50 程式照 9 格表判斷，near_ai/sv1）＋「說明・AI 解讀」（點開）；只讀、不寫 Firebase -->
 <!-- Z31_BAOZ_SV1_UI_1_4_58：重點框「這一盤」圖像化：價位標在圖上（框邊、定價、現在＋離定價幾點、框內「莊家兩平 ±m0」），框下面的文字拿掉 -->
 <!-- Z31_BAOZ_SV1_UI_1_4_57：重點框「這一盤」：莊家兩平框畫成一個框（尺線不穿過框）、寫明「莊家兩平 ±m0（≈x 個預期波動）」、加圖例（細線＝定價、粗線＝現在、虛線框＝莊家兩平） -->
 <!-- Z31_BAOZ_SV1_UI_1_4_56：主力賣方卡「一眼看重點」：大字下面一個「重點」框（影子單條件燈號、這一盤走多遠、影子單＋浮動、回測參考）；「非正式」「報價可疑」標在標題列；價位尺、拆帳、避險、沒避險賣方收進「更多」；「停損」改「賠一倍」；價位梯子預設只畫莊家兩平框；影子單目標價（Argon V1.2.70 起：離目標／停損幾點、目標已到） -->
@@ -18146,6 +18147,43 @@ html.z31-pro.z31-portrait.z31-w-md #baoz-system-panel:not([hidden]):has(#bz-sv1:
 #baoz-system-panel .bz-sv1 .sv-mt .m.out { background: var(--bz-attn); }
 #baoz-system-panel .bz-sv1 .sv-mx { margin: 4px 0 6px; }
 #baoz-system-panel .bz-sv1 .sv-lad5 { display: flex; gap: 6px; align-items: center; margin-top: 6px; font-size: 11.5px; color: var(--bz-muted); cursor: pointer; }
+/* 1.4.59：台指期指南（BaoZ AI V0.1.50 程式判斷，只給看法、不下單）＋AI 解讀 */
+#baoz-system-panel .bz-sv1 .sv-gd { margin-top: 6px; padding: 6px 8px 6px 9px; border: 1px solid var(--bz-line); border-left: 4px solid var(--gd, var(--bz-muted)); border-radius: 5px;
+  background: color-mix(in srgb, var(--gd, var(--bz-muted)) 9%, var(--bz-surface)); }
+#baoz-system-panel .bz-sv1 .sv-gd-top { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 7px; min-width: 0; }
+#baoz-system-panel .bz-sv1 .sv-gd-lb { font-size: 10.5px; color: var(--bz-muted); border: 1px solid var(--bz-line); border-radius: 3px; padding: 0 4px; white-space: nowrap; }
+#baoz-system-panel .bz-sv1 .sv-gd-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--gd, var(--bz-muted)); flex: none; }
+#baoz-system-panel .bz-sv1 .sv-gd-t { flex: 1 1 180px; min-width: 0; font-size: 15px; font-weight: 700; line-height: 1.35; color: var(--bz-ink); }
+#baoz-system-panel .bz-sv1 .sv-gd-at { margin-left: auto; font-size: 10.5px; color: var(--bz-muted); white-space: nowrap; }
+#baoz-system-panel .bz-sv1 .sv-gd-old .sv-gd-t { color: var(--bz-muted); }
+#baoz-system-panel .bz-sv1 .sv-gd-ln { margin-top: 2px; font-size: 12px; color: var(--bz-muted); }
+#baoz-system-panel .bz-sv1 .sv-gd-x { display: inline-block; margin-top: 4px; font-size: 11.5px; font-weight: 700; padding: 0 7px; border-radius: 9px;
+  color: var(--bz-attn); background: color-mix(in srgb, var(--bz-attn) 20%, transparent); }
+#baoz-system-panel .bz-sv1 .sv-gd-cs { display: flex; flex-wrap: wrap; gap: 3px 4px; margin-top: 4px; }
+#baoz-system-panel .bz-sv1 .sv-gd-c { font-size: 11px; line-height: 1.55; padding: 0 6px; border-radius: 9px; white-space: nowrap; color: var(--bz-ink);
+  background: color-mix(in srgb, var(--bz-line) 60%, transparent); }
+#baoz-system-panel .bz-sv1 .sv-gd-p { margin-top: 3px; font-size: 11px; color: var(--bz-muted); }
+#baoz-system-panel .bz-sv1 .sv-gd .sv-narrow { display: none; }
+@container sv1 (max-width: 520px) { #baoz-system-panel .bz-sv1 .sv-gd .sv-wide { display: none; } #baoz-system-panel .bz-sv1 .sv-gd .sv-narrow { display: flex; } }
+#baoz-system-panel .bz-sv1 details.sv-gx { margin-top: 5px; }
+#baoz-system-panel .bz-sv1 details.sv-gx > summary { cursor: pointer; list-style: none; font-size: 11.5px; color: var(--bz-muted); }
+#baoz-system-panel .bz-sv1 details.sv-gx > summary::-webkit-details-marker { display: none; }
+#baoz-system-panel .bz-sv1 details.sv-gx > summary::before { content: "▸ "; }
+#baoz-system-panel .bz-sv1 details.sv-gx[open] > summary::before { content: "▾ "; }
+#baoz-system-panel .bz-sv1 .sv-gd-line { margin: 4px 0 2px; font-size: 12px; color: var(--bz-ink); }
+#baoz-system-panel .bz-sv1 .sv-ai { margin-top: 5px; padding: 5px 7px 6px; border: 1px dashed var(--bz-line); border-radius: 4px; }
+#baoz-system-panel .bz-sv1 .sv-ai-hd { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: 11.5px; color: var(--bz-muted); }
+#baoz-system-panel .bz-sv1 .sv-ai-hd b { color: var(--bz-ink); }
+#baoz-system-panel .bz-sv1 .sv-ai-ag { font-size: 10.5px; padding: 0 5px; border: 1px solid var(--bz-line); border-radius: 3px; color: var(--bz-ink); }
+#baoz-system-panel .bz-sv1 .sv-ai-ag.sv-ai-no { border-color: var(--bz-attn); color: var(--bz-attn); font-weight: 700; }
+#baoz-system-panel .bz-sv1 .sv-ai-note { margin-top: 2px; font-size: 11.5px; color: var(--bz-muted); }
+#baoz-system-panel .bz-sv1 .sv-ai-note.sv-ai-bad { color: var(--bz-attn); }
+#baoz-system-panel .bz-sv1 .sv-ai-one { margin: 3px 0 2px; font-size: 13.5px; font-weight: 600; color: var(--bz-ink); }
+#baoz-system-panel .bz-sv1 .sv-ai-r { font-size: 12px; color: var(--bz-ink); }
+#baoz-system-panel .bz-sv1 .sv-ai-r i { font-style: normal; color: var(--bz-muted); margin-right: 5px; }
+#baoz-system-panel .bz-sv1 .sv-ai-dim { opacity: .55; }
+#baoz-system-panel .bz-sv1 .sv-ai-q, #baoz-system-panel .bz-sv1 .sv-ai-ft { margin-top: 3px; font-size: 10.5px; color: var(--bz-muted); }
+@container sv1 (min-width: 700px) { #baoz-system-panel .bz-sv1 .sv-ai-b { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; } #baoz-system-panel .bz-sv1 .sv-ai-one { grid-column: 1 / -1; } }
 </style>
 <script>
 /* BaoZ UI 1.4.52：主力賣方 SV1 卡（只讀 Firebase，不寫；只改顯示） */
@@ -18160,7 +18198,11 @@ html.z31-pro.z31-portrait.z31-w-md #baoz-system-panel:not([hidden]):has(#bz-sv1:
     NO_FUT: '期貨價不可用（RTD 卡住？）', OFF: 'SV1 關閉', ERROR: 'SV1 計算錯誤' };
   var ZC = { IN: 'var(--bz-accent)', L_LS: 'var(--bz-attn)', U_US: 'var(--bz-attn)', LS_OUT: 'var(--bz-down)', US_OUT: 'var(--bz-up)' };
   var ZCLS = { IN: 'sv-z-in', L_LS: 'sv-z-lose', U_US: 'sv-z-lose', LS_OUT: 'sv-z-dn', US_OUT: 'sv-z-up' };
-  var s = { ref: null, fn: null, sv: null, ms: NaN, failAt: 0, mkt: null };
+  var s = { ref: null, fn: null, sv: null, ms: NaN, failAt: 0, mkt: null, gref: null, gfn: null, g: null, gget: false, gfail: 0 };   /* 1.4.59：g＝near_ai/sv1 */
+  var GNODE = 'baoz_realtime/near_ai/sv1';      /* 1.4.59：BaoZ AI V0.1.50 的台指期指南＋AI 解讀（只讀） */
+  var GX_KEY = 'z31_sv1_gx_v1';                 /* 1.4.59：「說明・AI 解讀」開或關（只存在這台瀏覽器；沒存過＝電腦開、手機收） */
+  var GD_OLD_MS = 180000;                       /* 1.4.59：指南超過 3 分鐘沒更新＝BaoZ AI 停了 */
+  var GTONE = { short: 'var(--bz-down)', long: 'var(--bz-up)', long_weak: 'color-mix(in srgb, var(--bz-up) 55%, var(--bz-muted))', warn: 'var(--bz-attn)', rent: 'var(--bz-accent)', gray: 'var(--bz-muted)' };
   /* 1.4.54 莊家帳：狀態顏色（收租＝藍、吃緊＝黃、虧租＝橘；一定配文字）、最大痛點的說法、莊家帳多久沒更新算停了（正常每 10 分鐘） */
   var DLC = { '收租': 'var(--bz-accent)', '吃緊': 'var(--bz-attn)', '虧租': '#ff9f0a' };
   var DLM = { '時間': '沒有地方在痛，時間價值照收', 'IV': '痛在 IV（波動率比定價時高，選擇權變貴）', '價格': '痛在價格（價格走離定價，莊家追著價格補避險在賠）' };
@@ -18201,9 +18243,27 @@ html.z31-pro.z31-portrait.z31-w-md #baoz-system-panel:not([hidden]):has(#bz-sv1:
   function detach() {
     if (s.ref && s.fn) { try { s.ref.off('value', s.fn); } catch (e) {} }
     s.ref = null; s.fn = null;
+    gdetach();
+  }
+  function gdetach() {                         /* 1.4.59 */
+    if (s.gref && s.gfn) { try { s.gref.off('value', s.gfn); } catch (e) {} }
+    s.gref = null; s.gfn = null;
+  }
+  function gattach() {                         /* 1.4.59：near_ai/sv1（BaoZ AI V0.1.50）；讀不到 60 秒後再試 */
+    if (s.gref || Date.now() - s.gfail < 60000) return;
+    if (typeof db === 'undefined' || !db || typeof db.ref !== 'function') return;
+    s.gref = db.ref(GNODE);
+    s.gfn = function (sn) {
+      var v = sn && typeof sn.val === 'function' ? sn.val() : null;
+      s.gget = true;
+      s.g = v && typeof v === 'object' && v.enabled === true && typeof v.title === 'string' ? v : null;
+      render();
+    };
+    s.gref.on('value', s.gfn, function () { s.gfail = Date.now(); gdetach(); s.g = null; s.gget = false; render(); });
   }
   function reconcile() {
-    if (!allowed()) { if (s.ref) detach(); s.sv = null; return; }
+    if (!allowed()) { if (s.ref || s.gref) detach(); s.sv = null; s.g = null; s.gget = false; return; }
+    gattach();
     if (s.ref || Date.now() - s.failAt < 60000) return;
     if (typeof db === 'undefined' || !db || typeof db.ref !== 'function') return;
     s.ref = db.ref(NODE);
@@ -18647,6 +18707,97 @@ html.z31-pro.z31-portrait.z31-w-md #baoz-system-panel:not([hidden]):has(#bz-sv1:
     return lb;
   }
 
+  /* 1.4.59：台指期指南條（BaoZ AI V0.1.50 程式照 9 格表判斷）＋「說明・AI 解讀」 */
+  function hm(ms) { var d = new Date(ms + 8 * 3600000); return ('0' + d.getUTCHours()).slice(-2) + ':' + ('0' + d.getUTCMinutes()).slice(-2); }
+  function gxDefault() {
+    try { var v = localStorage.getItem(GX_KEY); if (v === '1' || v === '0') return v === '1'; } catch (e) {}
+    try { return window.matchMedia('(min-width: 700px)').matches; } catch (e) { return true; }
+  }
+  function chips(list, cls) {
+    var r = mk('div', 'sv-gd-cs ' + cls);
+    list.forEach(function (t) { r.appendChild(mk('span', 'sv-gd-c', t)); });
+    return r;
+  }
+  function aiCard(A, G) {
+    var c = mk('div', 'sv-ai'), L = A && A.last && typeof A.last === 'object' ? A.last : null, st = str(A && A.state, 10);
+    var age = L && Number.isFinite(L.at_ms) ? (Date.now() - L.at_ms) / 60000 : NaN;
+    var lim = A && Number.isFinite(A.stale_min) ? A.stale_min : 60;
+    var moved = !!(L && G && Number.isFinite(L.row) && L.row !== G.row);   /* 指南換格了：這是舊的解讀 */
+    var stale = st === 'stale' || ((st === 'ok' || st === 'busy') && (moved || age > lim));
+    var hd = mk('div', 'sv-ai-hd');
+    hd.appendChild(mk('b', '', 'AI 解讀'));
+    if (L && L.t) hd.appendChild(mk('span', '', str(L.t, 5) + (Number.isFinite(age) ? '（' + (age < 1 ? '剛剛' : Math.round(age) + ' 分鐘前') + '）' : '') + (L.model ? '・' + str(L.model, 10) : '')));
+    if (L && L.ok && (L.agree === '同意' || L.agree === '不同意') && st !== 'off') hd.appendChild(mk('span', 'sv-ai-ag' + (L.agree === '不同意' ? ' sv-ai-no' : ''), L.agree === '不同意' ? 'AI 不同意' : '同意指南'));
+    c.appendChild(hd);
+    var note = '', bad = false;
+    if (!A) note = 'BaoZ AI 沒有送 AI 解讀的狀態';
+    else if (st === 'off' || st === 'wait' || st === 'busy') note = str(A.note, 80);
+    else if (st === 'error' || st === 'invalid') { note = str(A.note, 100); bad = true; }
+    else if (stale) note = moved ? '指南已經改變，下面是 ' + str(L.t, 5) + ' 那時的解讀' : 'AI 解讀超過 ' + lim + ' 分鐘，數字可能變了（要新的：Ask_SV1_AI_Now.cmd）';
+    if (note) c.appendChild(mk('div', 'sv-ai-note' + (bad ? ' sv-ai-bad' : ''), note));
+    if (L && L.ok && st !== 'off') {
+      var b = mk('div', 'sv-ai-b' + (stale || st === 'error' ? ' sv-ai-dim' : ''));
+      b.appendChild(mk('div', 'sv-ai-one', '「' + str(L.one, 40) + '」'));
+      var row = function (k, v) { if (!v) return; var r = mk('div', 'sv-ai-r'); r.appendChild(mk('i', '', k)); r.append(v); b.appendChild(r); };
+      row('情境', str(L.scene, 8));
+      row(L.agree === '不同意' ? '不同意' : '理由', str(L.agree_why, 60));
+      row('看法改變', (Array.isArray(L.change) ? L.change : []).map(function (x) { return str(x, 60); }).filter(Boolean).join('；'));
+      row('風險', str(L.risk, 60));
+      row('和 Argon', str(L.argon, 10));
+      if (Number.isFinite(L.row) && G && L.row !== G.row && L.title) row('AI 看的是', str(L.t, 5) + ' 的指南：' + str(L.title, 40));
+      c.appendChild(b);
+    }
+    if (A && A.queued) c.appendChild(mk('div', 'sv-ai-q', '下一次：' + str(A.queued, 80)));
+    if (A && A.limit) c.appendChild(mk('div', 'sv-ai-q', str(A.limit, 60)));
+    if (A && Number.isFinite(A.n)) c.appendChild(mk('div', 'sv-ai-ft', '這盤 ' + A.n + '/' + A.cap_n + ' 次・US$' + (+A.cost_s || 0).toFixed(2) + '/' + A.cap_s +
+      '・本月 US$' + (+A.cost_m || 0).toFixed(2) + '/' + A.cap_m + (A.model ? '・' + str(A.model, 10) : '')));
+    c.title = 'AI 只把程式指南和主力賣方的數字講成人話：不下單、不給進出場價位。回覆經程式檢查（不准進場價、停損、口數、「一定」、輸入裡沒有的價位），不合格就不顯示。' +
+      '什麼時候叫：每盤定價後一次、指南改變（同一種 10 分鐘內不重複、兩次至少隔 3 分鐘）、手動（BaoZ_AI_V0_1_50\\Ask_SV1_AI_Now.cmd）。每盤最多 12 次、US$0.5，每月 US$20。和程式指南不同時以程式指南為準';
+    return c;
+  }
+  function guideBlock(G, gxo) {
+    var box = mk('div', 'sv-gd');
+    if (!G) {
+      box.style.setProperty('--gd', 'var(--bz-muted)');
+      box.classList.add('sv-gd-old');
+      var t0 = mk('div', 'sv-gd-top');
+      t0.append(mk('span', 'sv-gd-lb', '台指期指南'), mk('i', 'sv-gd-dot'), mk('b', 'sv-gd-t', s.gget ? '指南關閉或還沒算' : '沒有收到 BaoZ AI 的指南'));
+      box.appendChild(t0);
+      box.appendChild(mk('div', 'sv-gd-ln', s.gget ? 'BaoZ AI 設定 sv1_guide.enabled 關著，或剛開還沒讀到 Argon 的資料' : '要 BaoZ AI V0.1.50（BaoZ_AI_V0_1_50\\Start_BaoZ_AI.cmd）在跑'));
+      return box;
+    }
+    var age = Number.isFinite(G.eval_ms) ? Date.now() - G.eval_ms : NaN, old = Number.isFinite(age) && age > GD_OLD_MS;
+    box.style.setProperty('--gd', old ? 'var(--bz-muted)' : (GTONE[G.tone] || 'var(--bz-muted)'));
+    if (old) box.classList.add('sv-gd-old');
+    var top = mk('div', 'sv-gd-top');
+    top.append(mk('span', 'sv-gd-lb', '台指期指南'), mk('i', 'sv-gd-dot'), mk('b', 'sv-gd-t', str(G.title, 60)));
+    var meta = old ? '指南停在 ' + hm(G.eval_ms) : (G.row >= 3 && G.since ? str(G.since, 5) + ' 起' : '');
+    if (meta) top.appendChild(mk('span', 'sv-gd-at', meta));
+    box.appendChild(top);
+    if (old) box.appendChild(mk('div', 'sv-gd-ln', 'BaoZ AI 超過 3 分鐘沒有更新指南（停了或當機？），先不要看這一條'));
+    else if (G.row <= 2) box.appendChild(mk('div', 'sv-gd-ln', [str(G.line, 80)].concat((Array.isArray(G.why) ? G.why : []).map(function (x) { return str(x, 40); })).filter(Boolean).join('；')));
+    if (G.chip && !old) box.appendChild(mk('span', 'sv-gd-x', str(G.chip, 20)));
+    var why = (Array.isArray(G.why) ? G.why : []).map(function (x) { return str(x, 40); }).filter(Boolean);
+    if (G.row >= 3 && why.length && !old) box.appendChild(chips(why, 'sv-wide'));
+    var pd = G.pending && typeof G.pending === 'object' && !old ? G.pending : null;
+    if (pd && pd.title) box.appendChild(mk('div', 'sv-gd-p sv-wide', '可能轉為：' + str(pd.title, 50) + '（' + str(pd.from, 5) + ' 起，連續 2 分鐘才換）'));
+    var A = G.ai && typeof G.ai === 'object' ? G.ai : null, L = A && A.last && typeof A.last === 'object' ? A.last : null, ast = str(A && A.state, 10);
+    var sm = { off: '關', wait: '待命', busy: '解讀中', error: '失敗', invalid: '無效', stale: '舊' }[ast];
+    var dt = mk('details', 'sv-gx'), su = mk('summary', '', '說明・AI 解讀' + (ast === 'ok' && L ? ' ' + str(L.t, 5) + (L.agree === '不同意' ? '（AI 不同意）' : '') : (sm ? '（' + sm + '）' : '')));
+    dt.appendChild(su);
+    if (G.row >= 3 && why.length && !old) { var nc = chips(why, 'sv-narrow'); dt.appendChild(nc); }
+    if (pd && pd.title) { var np = mk('div', 'sv-gd-p sv-narrow', '可能轉為：' + str(pd.title, 50) + '（' + str(pd.from, 5) + ' 起，連續 2 分鐘才換）'); dt.appendChild(np); }
+    if (G.row >= 3 && G.line) dt.appendChild(mk('div', 'sv-gd-line', str(G.line, 160)));
+    dt.appendChild(aiCard(A, G));
+    dt.open = gxo;
+    dt.addEventListener('toggle', function () { try { localStorage.setItem(GX_KEY, dt.open ? '1' : '0'); } catch (e) {} });
+    box.appendChild(dt);
+    box.title = '台指期指南（BaoZ AI V0.1.50）：程式每分鐘照 9 格表由上往下比對，第一個符合的就是指南；不是灰色的格要連續 2 分鐘才換。' +
+      '只有「偏空順勢（未確認）」有一點回測支持（空方影子單 42 筆平均 +166），其他格都是「不要做什麼」。門檻是事先定的、不是最佳化出來的；12/25 用實盤紀錄評分。只給看法、不下單，實單照 Argon' +
+      (G.build ? '（' + str(G.build, 40) + '）' : '');
+    return box;
+  }
+
   function render() {
     var o = allowed() ? s.sv : null;
     var el = $('bz-sv1');
@@ -18668,6 +18819,7 @@ html.z31-pro.z31-portrait.z31-w-md #baoz-system-panel:not([hidden]):has(#bz-sv1:
     try { more = localStorage.getItem(MORE_KEY) === '1'; } catch (e) {}
     var old = el.querySelector('details.sv-more');
     if (old) more = old.open;
+    var oldgx = el.querySelector('details.sv-gx'), gxo = oldgx ? oldgx.open : gxDefault();   /* 1.4.59 */
     el.className = 'bz-sv1' + (dim ? ' sv-dim' : '');
     var zc = D ? (DU && !NF ? DLC[D.st] : '') : (z ? ZC[z] : '');
     if (zc && !dim) el.style.setProperty('--sv-z', zc); else el.style.removeProperty('--sv-z');
@@ -18689,6 +18841,9 @@ html.z31-pro.z31-portrait.z31-w-md #baoz-system-panel:not([hidden]):has(#bz-sv1:
     if (w0) ae.title = w0;
     hd.appendChild(ae);
     el.appendChild(hd);
+    if (D) {                                     /* 1.4.59：台指期指南條（莊家帳版才有） */
+      el.appendChild(guideBlock(s.g, gxo));
+    }
 
     /* 2. 一句話 */
     var big = mk('div', 'sv-big'), mean = mk('div', 'sv-mean');
