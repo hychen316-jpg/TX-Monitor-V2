@@ -17777,6 +17777,7 @@ html.txd-shown #v2-live-page #tx-mfs { display: none !important; }
     var src = p && p.source, ms = src ? Number(src.generated_at_ms) : NaN, now = Date.now();
     var stale = !(Number.isFinite(ms) && now - ms >= -60000 && now - ms < OLD_MS);
     var a = v1view(p, stale);
+    if (typeof window.baozNightV1Lane === 'function') { try { a = window.baozNightV1Lane(p, now) || a; } catch (e) {} }   /* 1.4.60（z87）：夜盤 C2 合格時上軌改畫 C2（NIGHTV1 段）；沒有那一段＝和 1.4.49 一樣 */
     if (!a) return null;                       /* 沒有 V1 時間軸：不出現，原本的謝版那一條照舊 */
     var x = mfsview(p && p.flow, stale);
     var live = a.live && (!x || x.live);
@@ -17976,6 +17977,169 @@ html.txd-shown #v2-live-page #tx-mfs { display: none !important; }
 })();
 </script>
 <!-- Z31_BAOZ_TXDM_UI_1_4_49_END -->
+<!-- Z31_BAOZ_NIGHTV1_UI_1_4_60 -->
+<style id="z31-baoz-nightv1-ui-1-4-60">
+/* ===== BaoZ UI 1.4.60（Claude 12/02；z87）：主力心態 V1 夜盤加 C2（美股開盤分三段：N1 15:00→美股開盤、N2 開盤→+150 分、N3 →05:00）
+   夜盤、上傳器 1.0.18 送的 night_mind_v1 合格時：V1 卡改顯示 C2（S1 備援、D2 未接通）；時間軸上軌改畫 C2，標出 N2／N3 分段線。
+   日盤、沒有 night_mind_v1、資料不合格：和 z86 一模一樣。只改顯示：不寫 Firebase、不改計算、不下單。 */
+#v2-live-page #tx-dm .txd-ch .nv1-ph { stroke: var(--pro-text-2, #b9c2cd); stroke-width: 1; opacity: .85; vector-effect: non-scaling-stroke; }
+</style>
+<script>
+/* BaoZ UI 1.4.60：夜盤 C2（只讀 payload.night_mind_v1，不寫 Firebase；只改顯示，authority 0，不是交易訊號） */
+(function () {
+  'use strict';
+  var FLOW_OK = ['BaoZ-Flow-0.1.7'];            /* 認得的 BaoZ Flow 版本：之後升版只要加在這裡 */
+  var NV_OK = ['R16-S1-NIGHT-C2D2-018'];        /* 認得的 night_mind_v1 版本 */
+  var FRESH_MS = 120000;                        /* 超過 120 秒沒更新＝不用（和 V1 卡一樣） */
+  var LV = 28;                                  /* 時間軸上軌高度（和 1.4.49 一樣） */
+  var BAR_RE = /^[-SMWsmw0]{1,300}$/, TS_RE = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)(?::(\d\d))?$/;
+  var STR = { STRONG: '強', MODERATE: '中', WEAK: '弱' };
+  var CHG = { COUNTER_ATTACK: '反向攻擊', STRENGTHENING: '增強', WEAKENING: '減弱', STABLE: '穩定', TRANSITION: '轉向確認中', REVERSED: '已確認翻轉', WARMUP: '暖機', UNCONFIRMED: '未確認' };
+  var REL = { AGREE: '和整盤 S1 方向相同', OPPOSITE: '和整盤 S1 方向相反', DIRECTION_UNCONFIRMED: '和整盤 S1 比：方向未確認', NO_SAME_MINUTE_GLOBAL: '整盤 S1 同一分鐘沒有值' };
+  var SIDE = { S: 1, M: 1, W: 1, s: -1, m: -1, w: -1, '0': 0 };
+
+  function word(x) { return x === 1 ? '偏多' : x === -1 ? '偏空' : x === 0 ? '未確認' : '—'; }
+  function dir(x) { return x === 1 ? '多' : x === -1 ? '空' : x === 0 ? '未確認' : '—'; }
+  function tms(s) {                             /* "YYYY-MM-DD HH:MM[:SS]"（台北時間）→ ms */
+    var m = TS_RE.exec(typeof s === 'string' ? s : '');
+    return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)) - 8 * 3600000 : NaN;
+  }
+  function absmin(s) {                          /* 和 1.4.49 的 absmin 一樣（只用來對齊時間軸） */
+    var m = TS_RE.exec(typeof s === 'string' ? s : '');
+    return m ? Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) / 60000) : null;
+  }
+  function hhmm(t) { t = ((t % 1440) + 1440) % 1440; return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); }
+  function list(x) {                            /* Firebase 可能把陣列變成數字鍵的物件 */
+    if (Array.isArray(x)) return x;
+    if (x && typeof x === 'object') return Object.keys(x).filter(function (k) { return /^\d+$/.test(k); }).sort(function (a, b) { return a - b; }).map(function (k) { return x[k]; });
+    return [];
+  }
+  function fresh(t, now) { return Number.isFinite(t) && now - t >= 0 && now - t <= FRESH_MS; }
+
+  /* night_mind_v1 本身合格（夜盤、版本、盤別、合約、120 秒內）；不合格＝null，畫面和 z86 一樣 */
+  function qualified(p, now) {
+    var v = p && p.night_mind_v1, s = p && p.source, f = p && p.flow;
+    if (!v || typeof v !== 'object' || !s || !f || typeof f !== 'object') return null;
+    if (s.session !== 'NIGHT' || FLOW_OK.indexOf(f.version) < 0 || f.stale !== false || f.in_session !== true) return null;
+    if (v.schema !== 'baoz-night-mind.v1' || NV_OK.indexOf(v.version) < 0 || v.authority !== 0 || v.publish_valid !== false || v.verified_control !== false) return null;
+    if (v.source_qualification != null && v.source_qualification !== 'NOT_EXPOSED') return null;
+    var loc = new Date(now + 8 * 3600000), h = loc.getUTCHours();
+    if (h >= 5 && h < 15) return null;          /* 台北 05:00～15:00 不是夜盤 */
+    var lab = new Date(loc.getTime() - (h < 6 ? 86400000 : 0)).toISOString().slice(0, 10).replace(/-/g, '') + '_N';
+    if (typeof v.session !== 'string' || v.session !== f.label || v.session !== lab) return null;
+    if (typeof v.contract !== 'string' || !v.contract || v.contract !== s.contract) return null;
+    if (typeof s.generated_at_ms !== 'number' || !fresh(s.generated_at_ms, now)) return null;
+    return v;
+  }
+  /* 這一分鐘有合格的 C2 值 */
+  function local(v, now) {
+    return v.display_basis === 'LOCAL' && v.local_status === 'OBSERVED_RESEARCH' && [-1, 0, 1].indexOf(v.local_side) >= 0 &&
+      fresh(tms(v.sampled_at), now) && [1, 2, 3].indexOf(v.phase) >= 0 && typeof v.raw_contract === 'string' && v.raw_contract !== '';
+  }
+  function phases(v) {                          /* 「N1 偏空／N2 偏多／N3 等待」 */
+    return list(v.phases).filter(function (a) { return a && [1, 2, 3].indexOf(a.phase) >= 0; })
+      .map(function (a) { return 'N' + a.phase + ' ' + (a.status === 'WAITING' ? '等待' : word(a.side)); }).join('／') || '—';
+  }
+  function dur(v) { return Number.isInteger(v.local_duration) && v.local_duration > 0 ? v.local_duration : 0; }
+  function why(v, now) {                        /* C2 這一分鐘沒有合格值的原因（短） */
+    if (v.display_basis === 'LOCAL') return fresh(tms(v.sampled_at), now) ? '資料不全' : '資料舊';   /* 上傳器說有，但這裡沒過 */
+    if (typeof v.detail === 'string' && v.detail) return v.detail.replace(/^C2\s*/, '').slice(0, 14);
+    return v.local_status === 'WARMUP_OR_GAP' ? '暖機中' : '尚無資料';
+  }
+
+  /* ---------- V1 卡（1.4.39 的 baozR16DayView；1.4.39 橫條和 1.4.40 最上方那一格都用它） ---------- */
+  function c2card(v) {
+    var side = v.local_side, us = typeof v.us_open === 'string' && /^\d\d:\d\d$/.test(v.us_open) ? v.us_open : '—';
+    var tip = [
+      '夜盤 V1 C2（研究）：今晚以美股開盤 ' + us + '（台北時間）分三段，N1 15:00 起、N2 美股開盤起 150 分鐘、N3 到 05:00，每段各自重新計算。',
+      '現在 N' + v.phase + ' ' + word(side) + [STR[v.local_strength] ? '力道 ' + STR[v.local_strength] : '', dur(v) ? '持續 ' + dur(v) + ' 分' : '', CHG[v.local_change] || '']
+        .filter(Boolean).map(function (t) { return '・' + t; }).join('') + '；C2 攻擊 ' + dir(v.local_attack) + (REL[v.relation] ? '；' + REL[v.relation] : '') + '（整盤 S1 ' + word(v.global_side) + '）。',
+      v.local_basis === 'RECOVERY_EPOCH' ? '這一段：重開後重新暖機，前面沒有補算。' : '',
+      'C2 用 ' + v.raw_contract + ' 計算；D2 確認還沒有資料來源（未接通）。',
+      '未驗源，不可交易；只顯示，不影響 Argon、不影響實單。'
+    ].filter(Boolean).join('\n');
+    return {
+      rg: side === 1 ? 'BULL_ATTACK' : side === -1 ? 'BEAR_ATTACK' : 'CHOPPY_NEUTRAL',   /* 和 S1 合格時一樣：紅多、綠空、未確認灰 */
+      label: 'N' + v.phase + '・C2 ' + word(side) + '（研究）', old: false, at: String(v.sampled_at).slice(11, 19),
+      items: [['資格', '未驗源・不可交易', '', ''], ['三段', phases(v), '', ''], ['整盤S1', word(v.global_side), '', ''],
+        ['C2攻擊', dir(v.local_attack), '', ''], ['持續', dur(v) ? dur(v) + '分' : '—', '', ''], ['D2', '未接通', '', '']],
+      tip: tip
+    };
+  }
+  function fallback(x, v, now) {                /* C2 這一分鐘沒有合格值：S1 照舊，前面加「S1 備援｜」，多一項 C2（為什麼）和 D2 */
+    var w = why(v, now), items = x.items.slice();
+    items.splice(1, 0, ['C2', w, '', '']);      /* 放在「資格」後面：卡片窄的時候後面幾項會被切掉 */
+    items.push(['D2', '未接通', '', '']);
+    var tl = v.display_basis !== 'LOCAL' && typeof v.detail_long === 'string' && v.detail_long ? v.detail_long.slice(0, 160) : 'C2 ' + w;
+    return Object.assign({}, x, { label: 'S1 備援｜' + x.label, items: items, tip: x.tip + '\n夜盤 C2：' + tl + '\nD2：未接通（還沒有資料來源）' });
+  }
+  var old = window.baozR16DayView;
+  if (typeof old === 'function') {
+    window.baozR16DayView = function (p, now) {
+      var x = old(p, now);
+      try {
+        var v = x ? qualified(p, now) : null;
+        if (!v) return x;                       /* 日盤、沒有 night_mind_v1、不合格：原樣 */
+        return local(v, now) ? c2card(v) : fallback(x, v, now);
+      } catch (e) { return x; }
+    };
+  }
+
+  /* ---------- 時間軸上軌（1.4.49 的 view() 裡的掛勾呼叫；回傳 null＝照舊畫 S1） ---------- */
+  var pend = null;
+  window.baozNightV1Lane = function (p, now) {
+    var v = qualified(p, now);
+    if (!v || typeof v.bars !== 'string' || !BAR_RE.test(v.bars) || !/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(String(v.bars_t0))) return null;
+    if (!fresh(tms(v.bars_t0) + (v.bars.length - 1) * 60000, now)) return null;   /* 最後一根要在 120 秒內 */
+    var ok = local(v, now), side = ok ? v.local_side : null, a0 = absmin(v.bars_t0), last = a0 + v.bars.length - 1;
+    var w = ok ? 'C2 N' + v.phase + ' ' + word(side) : v.local_status === 'WARMUP_OR_GAP' ? 'C2 暖機' : v.display_basis === 'LOCAL' ? 'C2 ' + why(v, now) : 'C2 未確認';   /* 字要短：手機上時間軸才夠寬 */
+    var sub = ok ? (side === 1 || side === -1 ? ((STR[v.local_strength] || '') + (dur(v) ? ' ' + dur(v) + '分' : '')).trim() : '')
+      : typeof v.eta === 'string' && /^\d\d:\d\d$/.test(v.eta) ? '到 ' + v.eta : '';
+    var cnt = { u: 0, d: 0, n: 0, x: 0 };
+    v.bars.split('').forEach(function (c) { var k = SIDE[c]; if (k === 1) cnt.u++; else if (k === -1) cnt.d++; else if (k === 0) cnt.n++; else cnt.x++; });
+    var marks = list(v.phases).filter(function (a) { return a && (a.phase === 2 || a.phase === 3); })
+      .map(function (a) { return { n: a.phase, t: absmin(a.start) }; }).filter(function (m) { return m.t !== null && m.t <= last; });
+    var us = typeof v.us_open === 'string' && /^\d\d:\d\d$/.test(v.us_open) ? v.us_open : '—';
+    var tip = [
+      '【上面一軌】主力心態 V1 夜盤 C2：今晚以美股開盤 ' + us + ' 分三段（N1／N2／N3），每段各自從頭算；研究用、未驗源，不可交易；只顯示，不影響 Argon、不影響實單',
+      '紅＝偏多、綠＝偏空，柱子越高越強（強／中／弱）；灰色短柱＝未確認；空白＝那一分鐘沒有 C2 值（每段開頭暖機、重開後重新暖機）；直的細線＝分段（N2 美股開盤、N3）',
+      '現在 ' + w + (sub ? '（' + sub + '）' : '') + (!ok && typeof v.detail_long === 'string' && v.detail_long ? '：' + v.detail_long.slice(0, 160) : '') +
+        '；整盤 S1 ' + word(v.global_side) + (ok && v.relation === 'OPPOSITE' ? '，和 C2 方向相反' : ''),
+      '這一盤 ' + v.bars.length + ' 分鐘：偏多 ' + cnt.u + '、偏空 ' + cnt.d + '、未確認 ' + cnt.n + '、空白 ' + cnt.x + '；最後一根 ' + hhmm(last),
+      'C2 用 ' + (typeof v.raw_contract === 'string' && v.raw_contract ? v.raw_contract : '—') + ' 計算；D2 未接通'
+    ].join('\n');
+    pend = { marks: marks, last: last };
+    Promise.resolve().then(drawMarks);          /* 1.4.49 這一輪畫完之後（同一個工作裡、畫面更新前）補上分段線 */
+    return { side: side, word: w, sub: sub, live: true, b: v.bars, a0: a0, t0: v.bars_t0, tip: tip, nv1: marks };
+  };
+  function drawMarks() {
+    var q = pend, svg = document.querySelector('#v2-live-page #tx-dm svg.txd-ch');
+    pend = null;
+    if (!q || !svg) return;
+    var vb = svg.viewBox && svg.viewBox.baseVal, W = vb ? vb.width : 0, key = JSON.stringify([q, W]);
+    if (svg.getAttribute('data-nv1') === key || !(W > 0)) return;
+    var rs = svg.querySelectorAll('rect'), xl = null;
+    for (var i = rs.length - 1; i >= 0 && xl === null; i--) {          /* 上軌最新那一根（1.4.49 畫的，說明開頭是「V1」）＝ q.last */
+      if (rs[i].firstChild && /^V1/.test(rs[i].firstChild.textContent)) xl = parseFloat(rs[i].getAttribute('x'));
+    }
+    if (!Number.isFinite(xl)) return;
+    var P = Math.max(3, Math.min(5, W / 300));                         /* 和 1.4.49 的 chart() 一樣：每根 3～5 px */
+    Array.prototype.forEach.call(svg.querySelectorAll('.nv1-ph'), function (e) { e.remove(); });
+    q.marks.forEach(function (m) {
+      var x = xl + (m.t + 1 - q.last) * P - P * 0.165;                 /* 和時間軸刻度同一個位置：那一分鐘那根的右邊 */
+      if (x < 0 || x > W) return;
+      var ln = document.createElementNS('http://www.w3.org/2000/svg', 'line'), tt = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+      ln.setAttribute('x1', x.toFixed(2)); ln.setAttribute('x2', x.toFixed(2)); ln.setAttribute('y1', '0'); ln.setAttribute('y2', String(LV));
+      ln.setAttribute('class', 'nv1-ph');
+      tt.textContent = 'N' + m.n + ' 開始 ' + hhmm(m.t) + (m.n === 2 ? '（美股開盤）' : '');
+      ln.appendChild(tt);
+      svg.appendChild(ln);
+    });
+    svg.setAttribute('data-nv1', key);
+  }
+})();
+</script>
+<!-- Z31_BAOZ_NIGHTV1_UI_1_4_60_END -->
 <!-- Z31_BAOZ_SV1_UI_1_4_52 -->
 <!-- Z31_BAOZ_SV1_UI_1_4_54：主力賣方卡＋價位梯子改成莊家帳（Argon V1.2.63 SV1-4、上傳器 1.0.17）；舊資料和 1.4.53 一樣 -->
 <!-- Z31_BAOZ_SV1_UI_1_4_59：主力賣方卡加「台指期指南」條（BaoZ AI V0.1.50 程式照 9 格表判斷，near_ai/sv1）＋「說明・AI 解讀」（點開）；只讀、不寫 Firebase -->
