@@ -18141,6 +18141,7 @@ html.txd-shown #v2-live-page #tx-mfs { display: none !important; }
 </script>
 <!-- Z31_BAOZ_NIGHTV1_UI_1_4_60_END -->
 <!-- Z31_BAOZ_SV1_UI_1_4_52 -->
+<!-- Z31_BAOZ_SV1_UI_1_4_61：價位尺移出「更多」：莊家帳版的價位尺放回卡片上（重點框下面），收起「更多」也看得到；「更多」只留拆帳、避險、結算價位、IV（Edward 12/03 08:35） -->
 <!-- Z31_BAOZ_SV1_UI_1_4_54：主力賣方卡＋價位梯子改成莊家帳（Argon V1.2.63 SV1-4、上傳器 1.0.17）；舊資料和 1.4.53 一樣 -->
 <!-- Z31_BAOZ_SV1_UI_1_4_59：主力賣方卡加「台指期指南」條（BaoZ AI V0.1.50 程式照 9 格表判斷，near_ai/sv1）＋「說明・AI 解讀」（點開）；只讀、不寫 Firebase -->
 <!-- Z31_BAOZ_SV1_UI_1_4_58：重點框「這一盤」圖像化：價位標在圖上（框邊、定價、現在＋離定價幾點、框內「莊家兩平 ±m0」），框下面的文字拿掉 -->
@@ -19053,8 +19054,8 @@ html.z31-pro.z31-portrait.z31-w-md #baoz-system-panel:not([hidden]):has(#bz-sv1:
     if (D && V && x !== null) el.appendChild(keyBlock(o, D, DU, NF, x, em, dim, cont, sess, C));   /* 1.4.56：重點框（拆帳、避險收進「更多」） */
 
     /* 3. 價位尺 */
-    var RU = V ? ruler(V, x, em, DU && !NF ? D : null, !!D) : null;   /* 1.4.56：SV1-4 的價位尺收進「更多」 */
-    if (RU && !D) el.appendChild(RU);
+    var RU = V ? ruler(V, x, em, DU && !NF ? D : null, !!D) : null;   /* 1.4.61：SV1-4 的價位尺也畫在卡片上（1.4.56 曾收進「更多」） */
+    if (RU) { if (D) RU.title = '價位尺：沒避險賣方的 Ls／L／pin／U／Us（只當參考），虛線框＝莊家兩平，粗直線＝現在。價位尺不是等比例（每一段至少一定寬度，方便看字）；離定價幾點、在不在框內看上面「這一盤」'; el.appendChild(RU); }
 
     /* 4. 往下／往上 */
     if (V && x !== null && !D) {                  /* 1.4.54：SV1-4 不顯示往下／往上（線只當參考） */
@@ -19111,12 +19112,11 @@ html.z31-pro.z31-portrait.z31-w-md #baoz-system-panel:not([hidden]):has(#bz-sv1:
     }
 
     /* 7. 更多 */
-    var dt = mk('details', 'sv-more'), sm = mk('summary', '', D ? '更多：價位尺（L／U／pin）、莊家拆帳、避險、結算價位、IV' : '更多：結算價位、開盤、隔夜、IV、損益');
+    var dt = mk('details', 'sv-more'), sm = mk('summary', '', D ? '更多：莊家拆帳、避險、結算價位、IV' : '更多：結算價位、開盤、隔夜、IV、損益');
     dt.open = more;
     dt.appendChild(sm);
-    if (D) {                                      /* 1.4.56：價位尺、拆帳／避險／莊家兩平、沒避險賣方、梯子開關 */
+    if (D) {                                      /* 1.4.56：拆帳／避險／莊家兩平、沒避險賣方、梯子開關（1.4.61：價位尺移到卡片上） */
       var mx = mk('div', 'sv-mx');
-      if (RU) { mx.appendChild(mk('div', 'sv-small', '價位尺不是等比例（每一段至少一定寬度，方便看字）；離定價幾點、在不在框內看上面「這一盤」')); mx.appendChild(RU); }
       if (DU && !NF) mx.appendChild(dlBlock(D));
       if (RL) mx.appendChild(RL);
       mx.appendChild(ladToggle());
