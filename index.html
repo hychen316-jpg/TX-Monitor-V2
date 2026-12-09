@@ -6349,11 +6349,7 @@ body.z31-sticky-off #v2-live-page .v2-core-grid {
       const parseLocalTime = (text) => {
         const t = String(text || '').trim();
         if (!t) return NaN;
-        // UI 1.4.62: LFZ source_at without offset is Asia/Taipei (UTC+08:00).
-        const iso = t.replace(' ', 'T');
-        const local = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?$/;
-        const zoned = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})$/i;
-        const ms = Date.parse(local.test(iso) ? iso + '+08:00' : (zoned.test(iso) ? iso : ''));
+        const ms = Date.parse(t.replace(' ', 'T'));
         return Number.isFinite(ms) ? ms : NaN;
       };
 
