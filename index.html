@@ -10826,6 +10826,13 @@ body.z31-sticky-off #v2-live-page .v2-core-grid {
     if((m=/第一段 (\d{4,6})（(\d+) 口(?:，(\d{1,2}:\d{2}) 已出 (\d{4,6}))?(?:，([^）]*))?）/.exec(t))){r.t1=N(m[1]);r.q1=N(m[2]);if(m[3]){r.leg1At=m[3];r.leg1Px=N(m[4]);}r.t1Name=m[5]||'';}
     if((m=/第二段 (\d{4,6})（(\d+) 口，([^；）]*)/.exec(t))){r.t2=N(m[1]);r.q2=N(m[2]);r.t2Name=m[3];}
     if(r.t2==null&&(m=/目標 (\d{4,6})（([^；）]*)/.exec(t))){r.t2=N(m[1]);r.t2Name=m[2];}
+    if(/R3H/.test(t)){                                                // 1.4.63：R3H 主設定（Argon V1.2.79 B135＝開）的字
+      r.r3=true;
+      if(r.stop==null&&(m=/停損（R3H 保本） (\d{4,6})/.exec(t))){r.stop=N(m[1]);r.be=true;}
+      if(r.zone&&r.zone.split('（').length>r.zone.split('）').length)r.zone+='）';
+      if(r.zone&&(m=/(\d\d:\d\d:\d\d)\D+(\d{4,6})/.exec(r.zone))){r.r3At=m[1];r.r3Fill=N(m[2]);}
+      if(r.t2==null&&(m=/目標 (\d{4,6})(?:｜|$)/.exec(t))){r.t2=N(m[1]);r.t2Name=r.r3Fill!=null?'R3H 進場價 '+sign(r.t2-r.r3Fill):'';}
+    }
     if((m=/(?:^|｜)(?:小台 |大台 |微台 )?(\d+) 口(?:｜|（|$)/.exec(t)))r.qty=N(m[1]);
     if((m=/報酬風險比 ([\d.]+)/.exec(t)))r.rr=m[1];
     if((m=/浮盈 (\d+) 點後停損移到成本/.exec(t)))r.beAt=N(m[1]);
@@ -10842,7 +10849,15 @@ body.z31-sticky-off #v2-live-page .v2-core-grid {
     if((a=by('進場')).length)return {word:a[0].name+'進場',cls:a[0].key==='long'?'long':'short'};
     if((a=by('準備')).length)return {word:'準備'+a.map(x=>x.name).join('／'),cls:'prep'};
     if((a=by('出場')).length)return {word:a.map(x=>x.name).join('／')+'已出場',cls:'idle'};
-    if((a=by('等待')).length)return {word:'等待'+a.map(x=>x.name).join('／')+'區',cls:'wait'};
+    if((a=by('等待')).length){
+      if(a.every(x=>/R3H/.test(x.reason))){                          // 1.4.63：R3H 主進場
+        const h=a.find(x=>/^(上一筆 [^｜]*｜)?R3H 主設定持有/.test(x.reason));
+        if(h)return {word:'R3H 持'+(/^(上一筆 [^｜]*｜)?R3H 主設定持有多/.test(h.reason)?'多':'空')+(/｜Argon 不跟：/.test(h.reason)?'・Argon 沒跟':'・Argon 已出場'),cls:'wait'};
+        return {word:'等待 R3H 訊號',cls:'wait'};
+      }
+      return {word:'等待'+a.map(x=>x.name).join('／')+'區',cls:'wait'};
+    }
+    if((a=by('不做')).length&&a.every(x=>/R3H/.test(x.reason))&&a.some(x=>/(^|｜)R3H｜(R3H 服務|服務|還沒讀到|找不到)/.test(x.reason)))return {word:'R3H 服務沒好',cls:'bad'};   // 1.4.63
     const t=String(v.command_text||'');
     if(/停手/.test(t.slice(0,20)))return {word:'停手',cls:'bad'};
     if(/^盤前/.test(t))return {word:'盤前',cls:'idle'};
@@ -10857,7 +10872,9 @@ body.z31-sticky-off #v2-live-page .v2-core-grid {
       if(t.startsWith(pre))t=t.slice(pre.length);
       else t=t.replace('【'+x.name+'持有】','').replace(x.reason+'｜','');
     }
-    return t.split('｜').map(x=>x.trim()).filter(Boolean);
+    const out=t.split('｜').map(x=>x.trim()).filter(Boolean);
+    if(sideInfo(v).some(x=>/R3H/.test(x.reason)))out.unshift('進場照 R3H 主設定（控制台 B135 開）；盤勢說明（V4）只當參考，不是進場條件');   // 1.4.63
+    return out;
   }
 
   function freshness() {
@@ -10913,8 +10930,10 @@ body.z31-sticky-off #v2-live-page .v2-core-grid {
       let cls=STATUS_CLASS[x.status];if(cls==='side')cls=x.key==='long'?'bz-p-long':'bz-p-short';
       pill.className='bz-pill '+(cls||'');
       const reason=$('bz-'+x.key+'-reason'),chips=$('bz-'+x.key+'-plan');chips.replaceChildren();
+      chips.classList.toggle('bz-r3c',/R3H/.test(x.reason)&&x.status!=='出場');   // 1.4.63：R3H 的小標比較長，可以換行
       const pl=x.plan,add=(k,val)=>{if(val==null||val==='')return;const c=el('span');c.append(el('em','',k),document.createTextNode(String(val)));chips.appendChild(c);};
       if(x.status==='持有'||x.status==='進場'){reason.textContent='見「持有部位」卡：損益、停損、目標';}
+      else if(/R3H/.test(x.reason)&&x.status!=='出場')r3hSide(x,reason,add);   // 1.4.63
       else if(x.status==='等待'||x.status==='準備'){
         reason.textContent=x.reason.split('｜')[0];
         add(pl.triggerWord?pl.triggerWord+'進場':'進場',pl.trigger!=null?num(pl.trigger):pl.plan!=null?'約 '+num(pl.plan):null);
@@ -10924,6 +10943,22 @@ body.z31-sticky-off #v2-live-page .v2-core-grid {
         add('RR',pl.rr);
       } else reason.textContent=x.reason||'—';
     }
+  }
+
+  // ---------- 1.4.63：R3H 主進場的做多／做空卡（Argon V1.2.79 寫「R3H｜…」）：主句當說明，其他段變小標（本盤、最後在 R3H 卡）
+  function r3hSide(x,reason,add) {
+    const sg=x.reason.split('｜').map(z=>z.trim()).filter(z=>z&&z!=='R3H');
+    const main=sg.find(z=>!/^上一筆 /.test(z)&&!/^Argon 不跟：/.test(z))||sg[0]||'—';
+    reason.textContent=main;
+    sg.forEach(z=>{let m;
+      if(z===main||/^(本盤 |最後 )/.test(z))return;
+      if((m=/^上一筆 (.*)$/.exec(z)))add('上一筆',m[1]);
+      else if((m=/^Argon 不跟：(.*)$/.exec(z)))add('Argon 不跟',m[1]);
+      else if((m=/^已確認(多|空)，(.*)$/.exec(z)))add('已確認'+m[1],m[2]);
+      else if((m=/^方向鎖：(.*)$/.exec(z)))add('方向鎖',m[1]);
+      else if((m=/^冷卻 (.*)$/.exec(z)))add('冷卻',m[1]);
+      else add('',z);
+    });
   }
 
   // ---------- 持有部位卡
@@ -10946,7 +10981,8 @@ body.z31-sticky-off #v2-live-page .v2-core-grid {
     cell('停損'+(pl.be?'（已保本）':''),pl.stop,f!=null?'離現價 '+away(pl.stop)+(pl.be?'':(pl.beAt?'｜浮盈 '+pl.beAt+' 後移到成本':'')):'');
     if(pl.t1!=null)cell('第一段'+(pl.q1?' '+pl.q1+' 口':''),pl.t1,pl.leg1At?pl.leg1At+' 已出 '+num(pl.leg1Px):'還差 '+away(pl.t1),!!pl.leg1At);
     cell((pl.t1!=null?'第二段':'目標')+(pl.q2?' '+pl.q2+' 口':''),pl.t2,'還差 '+away(pl.t2)+(pl.t2Name?'｜'+pl.t2Name:''));
-    if(pl.t1==null)cell('浮盈到這裡停損移到成本',pl.beAt!=null?pl.entry+x.sg*pl.beAt:null,pl.be?'已移':'');
+    if(pl.t1==null&&pl.r3)cell('R3H 保本 '+(x.sg>0?'+6':'-6'),pl.r3Fill!=null?pl.r3Fill+x.sg*6:null,pl.be?'停損已移到這裡':'R3H 決定什麼時候移');   // 1.4.63
+    else if(pl.t1==null)cell('浮盈到這裡停損移到成本',pl.beAt!=null?pl.entry+x.sg*pl.beAt:null,pl.be?'已移':'');
     box.appendChild(grid);
     // 進度條：停損 → 進場 → 第一段 → 第二段（往獲利方向）
     const far=pl.t2!=null?pl.t2:pl.t1;
@@ -10959,6 +10995,9 @@ body.z31-sticky-off #v2-live-page .v2-core-grid {
       if(f!=null){const now=el('div','bz-mark bz-now');now.style.left=pos(f)+'%';now.appendChild(el('i'));tr.appendChild(now);}
       box.appendChild(tr);
     }
+    if(pl.r3){const nt=/R3H 服務沒有這一盤可用的最新結果[^｜]*/.exec(x.reason),ca=/注意：[^｜]*/.exec(x.reason);   // 1.4.63
+      box.appendChild(el('p','bz-pos-note'+(nt?' bz-warn':''),nt?nt[0]:'出場照 R3H：停損、目標、重估出場、收盤前 60 秒平倉'));
+      if(ca)box.appendChild(el('p','bz-pos-note bz-warn',ca[0]));}
     if(pl.restored)box.appendChild(el('p','bz-pos-note bz-warn','重開接回：關檔期間沒有追蹤，停損／目標可能已經到過，請對 K 線'));
     return {side:x.key,marks:[[pl.entry,'進場'],[pl.stop,pl.be?'停損（已保本）':'停損'],[pl.t1,'第一段目標'],[pl.t2,pl.t1!=null?'第二段目標':'目標']].filter(z=>z[0]!=null)};
   }
@@ -11570,7 +11609,7 @@ body.z31-sticky-off #v2-live-page .v2-core-grid {
       $('bz-pos').hidden=true;$('bz-x3').hidden=true;x3g(null,false);flowCard(null);
       ['bz-futures','bz-synthetic','bz-basis','bz-multi-distance','bz-multi-boundary','bz-session-distance','bz-session-boundary','bz-carry-detail','bz-level-detail'].forEach(id=>text(id,'未提供'));
       $('bz-long-gates').replaceChildren();$('bz-short-gates').replaceChildren();text('bz-carry-decision','留倉：未提供');
-      text('bz-raw-text','尚無來源資料');freshness();return;
+      text('bz-raw-text','尚無來源資料');try{if(window.BZ_R3H1463)window.BZ_R3H1463.render(null);}catch(_){}freshness();return;
     }
     const v=p.view,m=p.market||{};
     const night=p.source.session==='NIGHT';
@@ -11579,6 +11618,7 @@ body.z31-sticky-off #v2-live-page .v2-core-grid {
     text('bz-source-time','來源 '+taipei(p.source.generated_at_ms));
     const lines=$('bz-cmd-lines');lines.replaceChildren();commandLines(v).slice(0,6).forEach(t=>lines.appendChild(el('li','',t)));
     sideCards(v);
+    try{if(window.BZ_R3H1463)window.BZ_R3H1463.render(p);}catch(_){}   // 1.4.63：R3H 卡
     const quality=/資料[：:]([^｜]+)/.exec(v.source_quality||'');
     text('bz-data-note',[(quality?'來源資料：'+quality[1]:''),'資料檢核：'+v.data_check.status,v.warning.text,v.inconsistent?'來源指令與做單狀態不一致，請看原文':''].filter(Boolean).join('｜'));
     text('bz-futures',num(m.futures));text('bz-synthetic',num(m.synthetic));text('bz-basis',sign(m.basis));
@@ -15339,6 +15379,7 @@ html.z31-portrait #baoz-system-panel #bz-ai-card[data-z26ai] { --z26-aih: 262px;
     M.lin = null;
     M.marks = M.marks.filter(function (mk) { return !mk || mk.line !== 'ai'; });   /* 1.4.44：AI 即時分析先不顯示（梯子上的 AI 影子計畫也不畫） */
     M.sv1 = null; try { if (window.BZ_SV1L) M.sv1 = window.BZ_SV1L.model(d, M); } catch (e) { M.sv1 = null; }   /* 1.4.52：主力賣方五條線 */
+    try { if (window.BZ_R3H1463) window.BZ_R3H1463.ladder(d, M); } catch (e) {}   /* 1.4.63：R3H 持有、Argon 沒跟時畫 R3H 進場／停損／目標 */
     return M;
   }
 
@@ -19317,5 +19358,286 @@ html.z31-pro.z31-portrait.z31-w-md #baoz-system-panel:not([hidden]):has(#bz-sv1:
 })();
 </script>
 <!-- Z31_BAOZ_SV1_UI_1_4_52_END -->
+<!-- Z31_BAOZ_R3H_UI_1_4_63 -->
+<!-- Z31_BAOZ_R3H_UI_1_4_63：Argon 進場改 R3H 主設定（Argon V1.2.79 控制台 B135＝開；Edward 12/16 18:22「R3H 換成主進場」、19:25「argon進場相關的顯示都還是林式」）。
+     左欄「即時指令」下面加一張 R3H 卡（讀 Argon V1.2.80 即時分析第 88 列「R3H 資料」）；做多／做空卡、持有部位卡、價位梯子讀懂 R3H 的字。只讀、不寫 Firebase、不下單 -->
+<style id="z31-baoz-r3h-ui-1-4-63">
+/* ===== BaoZ UI 1.4.63（Claude 12/16）：R3H 卡
+   位置：左欄「即時指令／做多／做空」下面。B135＝關（第 88 列 m=0）而且做多／做空沒有 R3H 的字：不顯示。
+   1. 標題列：R3H 進場、主設定 D300 方向鎖、Argon 做單照這個（開）／影子・只顯示（影子）、服務狀態和寫入時間
+   2. 大字：R3H 持多／持空 進場價（進場時間、現價、浮動）；空手時寫在等什麼（已確認、方向鎖、冷卻）
+   3. 持有時三格：停損、R3H 保本（進場價 ±6）、目標，各寫離現價幾點
+   4. Argon 這一行：Argon 跟了沒有、沒跟的原因（照做多／做空卡上 Argon V1.2.79 寫的字）
+   5. 底下一行：謝版 5 分 K 訊號、4/5 確認、本盤 R3H 筆數和點數（研究價）、最後一個事件
+   顏色：持多＝紅、持空＝綠（和面板漲紅跌綠一樣）、空手＝藍、服務有問題＝黃、影子＝灰。一定配文字。 ===== */
+#baoz-system-panel .bz-r3h[hidden] { display: none !important; }
+#baoz-system-panel > .bz-r3h { order: 1; grid-column: 1; }
+#baoz-system-panel.bz-expired > .bz-r3h { opacity: .7; }
+#baoz-system-panel .bz-r3h { box-sizing: border-box; min-width: 0; margin: 8px 0 0; padding: 8px 12px; border: 1px solid var(--bz-line);
+  border-left: 4px solid var(--r3-c, var(--bz-line)); border-radius: var(--bz-radius, 7px); background: var(--bz-surface); font-size: 12.5px; line-height: 1.45; }
+#baoz-system-panel .bz-r3h .r3-hd { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; }
+#baoz-system-panel .bz-r3h .r3-t { font-size: 13px; font-weight: 800; white-space: nowrap; }
+#baoz-system-panel .bz-r3h .r3-tag { font-size: 10.5px; color: var(--bz-muted); border: 1px solid var(--bz-line); border-radius: 4px; padding: 0 5px; white-space: nowrap; }
+#baoz-system-panel .bz-r3h .r3-tag.on { color: var(--bz-attn); border-color: color-mix(in srgb, var(--bz-attn) 55%, transparent); font-weight: 700; }
+#baoz-system-panel .bz-r3h .r3-st { margin-left: auto; font-size: 11px; color: var(--bz-muted); }
+#baoz-system-panel .bz-r3h .r3-st.warn { color: var(--bz-attn); font-weight: 700; }
+#baoz-system-panel .bz-r3h .r3-big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; margin: 4px 0 2px; min-width: 0; }
+#baoz-system-panel .bz-r3h .r3-big b { font-size: 21px; font-weight: 800; letter-spacing: .5px; color: var(--r3-c, var(--bz-ink)); font-variant-numeric: tabular-nums; }
+#baoz-system-panel .bz-r3h .r3-big span { color: var(--bz-muted); font-size: 12px; overflow-wrap: anywhere; }
+#baoz-system-panel .bz-r3h .r3-pnl { font-weight: 700; font-variant-numeric: tabular-nums; }
+#baoz-system-panel .bz-r3h .r3-up { color: var(--bz-up); }
+#baoz-system-panel .bz-r3h .r3-dn { color: var(--bz-down); }
+#baoz-system-panel .bz-r3h .r3-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 4px 0; }
+#baoz-system-panel .bz-r3h .r3-cell { min-width: 0; padding: 4px 7px; border-radius: 5px; background: var(--bz-raised); }
+#baoz-system-panel .bz-r3h .r3-cell span { display: block; font-size: 10.5px; color: var(--bz-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#baoz-system-panel .bz-r3h .r3-cell b { display: block; font-size: 15px; font-variant-numeric: tabular-nums; }
+#baoz-system-panel .bz-r3h .r3-cell i { display: block; font-style: normal; font-size: 10.5px; color: var(--bz-muted); overflow-wrap: anywhere; }
+#baoz-system-panel .bz-r3h .r3-cell.on { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bz-attn) 60%, transparent); }
+#baoz-system-panel .bz-r3h .r3-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 3px 0; }
+#baoz-system-panel .bz-r3h .r3-chips span { padding: 1px 6px; border-radius: 4px; background: var(--bz-raised); font-size: 11.5px; overflow-wrap: anywhere; }
+#baoz-system-panel .bz-r3h .r3-chips em { margin-right: 4px; font-style: normal; color: var(--bz-muted); }
+#baoz-system-panel .bz-r3h .r3-ag { margin: 4px 0 0; padding: 4px 8px; border-radius: 5px; background: var(--bz-raised); overflow-wrap: anywhere; }
+#baoz-system-panel .bz-r3h .r3-ag b { margin-right: 4px; }
+#baoz-system-panel .bz-r3h .r3-warn { color: var(--bz-attn); }
+#baoz-system-panel .bz-r3h .r3-ft { margin-top: 3px; font-size: 11px; color: var(--bz-muted); overflow-wrap: anywhere; }
+#baoz-system-panel .bz-chips.bz-r3c span { white-space: normal; overflow-wrap: anywhere; }
+#baoz-system-panel .bz-lad-r.ln.r3e { border-top: 1.5px dotted var(--bz-attn); }
+#baoz-system-panel .bz-lad-r.ln.r3s { border-top: 1.5px dotted var(--bz-up); }
+#baoz-system-panel .bz-lad-r.ln.r3t { border-top: 1.5px dotted var(--bz-down); }
+#baoz-system-panel .bz-lad-r.ln.r3e .x { color: var(--bz-attn); }
+#baoz-system-panel .bz-lad-r.ln.r3s .x { color: var(--bz-up); }
+#baoz-system-panel .bz-lad-r.ln.r3t .x { color: var(--bz-down); }
+@media (max-width: 640px) {
+  #baoz-system-panel .bz-r3h { padding: 7px 9px; }
+  #baoz-system-panel .bz-r3h .r3-big b { font-size: 19px; }
+  #baoz-system-panel .bz-r3h .r3-grid { gap: 3px; }
+  #baoz-system-panel .bz-r3h .r3-cell { padding: 3px 5px; }
+  #baoz-system-panel .bz-r3h .r3-cell b { font-size: 14px; }
+}
+</style>
+<script>
+/* BaoZ UI 1.4.63：R3H 卡（只讀，不寫 Firebase，不下單）。主面板 render() 每次有新資料呼叫 BZ_R3H1463.render(p)；價位梯子 model() 呼叫 BZ_R3H1463.ladder(d, M)。
+   第 88 列（Argon V1.2.80）：R3H|v=1|m=2 開／1 影子／0 關|st=狀態碼|stt=中文|w=服務寫入時間|age=秒|lab|con|px|bt|bv|bsig|bs|pid=1|pos|ent|et|g|nx|stop|arm|tgt|xp|xpt|pend|lock|lb|cd|n|net|last
+   ＋Argon 這邊：|a=1／-1／0|ae 進場|as 停損|at 目標|abe 保本|aq 口數|atm 時間|ak 鍵。價位都是期貨價。沒有第 88 列（V1.2.79）：只照做多／做空卡的字。 */
+(function () {
+  'use strict';
+  var SIG = { STRONG_BULL: '強多', BULL: '偏多', NEUTRAL: '中性', BEAR: '偏空', STRONG_BEAR: '強空' };
+  var TIP = 'R3H 主設定（PRIMARY_D300_REGIME，D300 方向鎖）：謝版 5 分 K 連續 5 根有 4 根同向確認 → 下一筆逐筆進場；' +
+    '停損、目標＝R3H 進場價 ∓300／±300；保本＝停損移到 R3H 進場價 +6（往有利方向）；E 轉向、回測失敗會重估出場；出場後同方向上鎖，等反方向確認。' +
+    'R3H 的價格是服務算的研究價；B135＝開時 Argon 用自己的報價跟單、顧單（太晚或價差太大不追：控制台 B138／B139），收盤前 60 秒平倉。' +
+    '口數、300 點停損還沒核准實單，下單程式維持關';
+  var last = null;
+
+  function $(id) { return document.getElementById(id); }
+  function mk(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = text;
+    return e;
+  }
+  function num(x) {
+    if (typeof x === 'number') return Number.isFinite(x) ? x : null;
+    if (typeof x !== 'string' || !/^\s*[+-]?\d+(\.\d+)?\s*$/.test(x)) return null;
+    return Number(x);
+  }
+  function px(x) { return x === null ? '—' : Math.round(x).toLocaleString('en-US'); }
+  function sg(x) {
+    if (x === null) return '—';
+    var r = Math.round(x);
+    return (r > 0 ? '+' : r < 0 ? '-' : '') + Math.abs(r).toLocaleString('en-US');
+  }
+  function side(v) { return v === 1 ? '多' : v === -1 ? '空' : ''; }
+  function list(x) {
+    if (Array.isArray(x)) return x;
+    if (x && typeof x === 'object') return Object.keys(x).sort(function (a, b) { return Number(a) - Number(b); }).map(function (k) { return x[k]; });
+    return [];
+  }
+  /* 第 88 列 → 物件；沒有＝null；版本不認得＝{ bad: true } */
+  function parse(p) {
+    var row = list(p && p.analysis_rows).filter(function (r) { return r && Number(r.row) === 88; })[0];
+    if (!row) return null;
+    var s = String(list(row.cells)[2] || '');
+    if (s.indexOf('R3H|') !== 0) return null;
+    var o = {};
+    s.split('|').slice(1).forEach(function (kv) { var i = kv.indexOf('='); if (i > 0) o[kv.slice(0, i)] = kv.slice(i + 1); });
+    if (o.v !== '1') return { bad: true };
+    return o;
+  }
+  function sides(p) {
+    var v = (p && p.view) || {};
+    return [['long', 1, v.long], ['short', -1, v.short]].map(function (a) {
+      var x = a[2] || {};
+      return { key: a[0], sg: a[1], st: String(x.status || ''), why: String(x.reason || '') };
+    });
+  }
+  function isR3h(p) { return sides(p).some(function (x) { return /R3H/.test(x.why); }); }
+  /* 做多／做空卡上 R3H 的字拆段（拿掉「R3H」那一段） */
+  function segs(t) { return String(t || '').split('｜').map(function (s) { return s.trim(); }).filter(function (s) { return s && s !== 'R3H'; }); }
+
+  function box() {                             /* 左欄「即時指令／做多／做空」那一塊下面；面板重建時重新放 */
+    var P = $('baoz-system-panel'), H = P && P.querySelector(':scope > .bz-head');
+    if (!H) return null;
+    var el = $('bz-r3h');
+    if (el && el.parentNode === P && el.previousElementSibling === H) return el;
+    if (!el) {
+      el = mk('section', 'bz-r3h');
+      el.id = 'bz-r3h';
+      el.hidden = true;
+      el.setAttribute('aria-label', 'R3H 進場（Argon 進場訊號）');
+    }
+    P.insertBefore(el, H.nextSibling);
+    return el;
+  }
+
+  /* Argon 這一行：照第 88 列的 a=（Argon 持有的 R3H 單），沒有就照做多／做空卡上 Argon V1.2.79 寫的原因 */
+  function argonLine(o, mode, pos, p) {
+    var a = o ? num(o.a) : null, S = sides(p), i, w, g;
+    if (a === 1 || a === -1) {
+      return ['Argon 持' + side(a) + ' ' + px(num(o.ae)) + (o.atm ? '（' + o.atm + '）' : '') + (o.aq ? ' ' + o.aq + ' 口' : ''),
+        '停損 ' + px(num(o.as)) + (o.abe === '1' ? '（已保本）' : '') + '｜目標 ' + px(num(o.at)) + '｜出場照 R3H', ''];
+    }
+    if (mode === '1') return ['影子', '只顯示 R3H；Argon 做單照現行進場。控制台 B135 改「開」才跟 R3H', ''];
+    for (i = 0; i < S.length; i++) {
+      w = segs(S[i].why);
+      for (g = 0; g < w.length; g++) {
+        if (/^Argon 不跟：/.test(w[g])) return ['Argon 沒跟', w[g].replace(/^Argon 不跟：/, ''), 'r3-warn'];
+        if (/^這一筆已經做過/.test(w[g])) return ['Argon', w[g], ''];
+      }
+    }
+    for (i = 0; i < S.length; i++) {
+      if (S[i].st === '不做' && /R3H/.test(S[i].why)) {
+        w = segs(S[i].why).filter(function (s) { return !/^上一筆 /.test(s); });
+        return ['Argon 不出新單', w[0] || '—', /服務|還沒讀到|找不到|盤別|錯誤/.test(w[0] || '') ? 'r3-warn' : ''];
+      }
+    }
+    if (pos === 1 || pos === -1) return ['Argon', '沒有跟這一筆', ''];
+    return ['Argon 空手', 'R3H 一進場就跟（太晚或價差太大不追：控制台 B138／B139）', ''];
+  }
+
+  function draw() {
+    var el = box();
+    if (!el) return;
+    var p = last;
+    if (!p || !p.view || !p.source) { el.hidden = true; return; }
+    var o = parse(p), r3 = isR3h(p);
+    if (!o && !r3) { el.hidden = true; return; }
+    if (o && !o.bad && o.m === '0' && !r3) { el.hidden = true; return; }
+    el.replaceChildren();
+    el.title = TIP;
+    var mode = o && !o.bad && (o.m === '1' || o.m === '2') ? o.m : (r3 ? '2' : '');
+    var fut = num(p.market && p.market.futures);
+    var hd = mk('div', 'r3-hd');
+    hd.appendChild(mk('span', 'r3-t', 'R3H 進場'));
+    hd.appendChild(mk('span', 'r3-tag', '主設定 D300 方向鎖'));
+    hd.appendChild(mk('span', 'r3-tag' + (mode === '2' ? ' on' : ''), mode === '2' ? 'Argon 做單照這個（B135 開）' : mode === '1' ? '影子・只顯示（B135 影子）' : 'B135 模式不明'));
+    var stOk = o && !o.bad && (o.st === 'OK');
+    var stTxt;
+    if (!o) stTxt = '沒有 R3H 資料列（Argon V1.2.80 起才有細節）';
+    else if (o.bad) stTxt = 'R3H 資料是新的格式，這一版網頁看不懂（請更新網頁）';
+    else stTxt = (stOk ? '服務正常' : (o.stt || o.st || '狀態不明')) + (o.w ? '・' + o.w + (num(o.age) !== null && num(o.age) >= 0 ? '（' + o.age + ' 秒前寫的）' : '') : '');
+    var calm = o && !o.bad && (o.st === 'OK' || o.st === 'CLOSED' || o.st === 'IDLE');   /* 收盤、盤外不算問題 */
+    hd.appendChild(mk('span', 'r3-st' + (o && !calm ? ' warn' : ''), stTxt));
+    el.appendChild(hd);
+
+    var has = o && !o.bad && o.pid === '1';
+    var pos = has ? num(o.pos) : null, color = 'var(--bz-accent)', big = mk('div', 'r3-big');
+    if (has && (pos === 1 || pos === -1)) {
+      var e = num(o.ent), g = num(o.g), nx = num(o.nx), live = fut !== null && e !== null ? (fut - e) * pos : null;
+      color = pos === 1 ? 'var(--bz-up)' : 'var(--bz-down)';
+      big.appendChild(mk('b', '', 'R3H 持' + side(pos) + ' ' + px(e)));
+      big.appendChild(mk('span', '', (o.et ? o.et + ' 進場' : '進場') + '｜現價 ' + px(fut)));
+      var pn = mk('span', 'r3-pnl ' + (live > 0 ? 'r3-up' : live < 0 ? 'r3-dn' : ''), '浮動 ' + sg(live !== null ? live : g) + ' 點');
+      big.appendChild(pn);
+      if (nx !== null) big.appendChild(mk('span', '', '服務算 ' + sg(g) + '（扣成本 ' + sg(nx) + '）'));
+      el.appendChild(big);
+      var grid = mk('div', 'r3-grid'), fol = num(o.a) === pos;          /* Argon 跟了：停損、目標在上面「持有部位」卡，這裡只寫一行 */
+      var cell = function (label, v, sub, on) {
+        var c = mk('div', 'r3-cell' + (on ? ' on' : ''));
+        c.appendChild(mk('span', '', label)); c.appendChild(mk('b', '', px(v))); c.appendChild(mk('i', '', sub || ''));
+        grid.appendChild(c);
+      };
+      var away = function (v) { return v === null || fut === null ? '' : Math.abs(Math.round(v - fut)) + ' 點'; };
+      var st = num(o.stop), tg = num(o.tgt), be = e !== null ? e + pos * 6 : null, armed = o.arm === '1';
+      cell(armed ? '停損（已保本）' : '停損', st, st !== null ? '離現價 ' + away(st) : '');
+      cell('R3H 保本 ' + (pos === 1 ? '+6' : '-6'), be, armed ? '停損已移到這裡' : '還沒移（R3H 決定）', armed);
+      cell('目標', tg, tg !== null ? '還差 ' + away(tg) : '');
+      if (!fol) el.appendChild(grid);
+      if (o.xp) el.appendChild(mk('div', 'r3-ag r3-warn', 'R3H 正在出場：' + (o.xpt || o.xp)));
+    } else if (has) {
+      big.appendChild(mk('b', '', 'R3H 空手'));
+      big.appendChild(mk('span', '', '等謝版 5 分 K 連續 5 根有 4 根同向確認'));
+      el.appendChild(big);
+      var ch = mk('div', 'r3-chips'), add = function (k, v) { var c = mk('span'); c.appendChild(mk('em', '', k)); c.appendChild(document.createTextNode(v)); ch.appendChild(c); };
+      var pd = num(o.pend), lk = num(o.lock), cd = num(o.cd), lb = num(o.lb);
+      if (pd === 1 || pd === -1) add('已確認' + side(pd), '下一筆逐筆進場');
+      if (lk === 1 || lk === -1) add('方向鎖', '不做' + side(lk) + '（等反方向確認' + (lb !== null ? '；界線 ' + px(lb) : '') + '）');
+      if (cd !== null && cd > 0) add('冷卻', cd + ' 秒');
+      if (ch.childElementCount) el.appendChild(ch);
+    } else if (!o) {                           /* Argon V1.2.79：沒有第 88 列，照做多／做空卡的字 */
+      var S = sides(p).filter(function (x) { return /R3H/.test(x.why); }), t = S.length ? segs(S[0].why).filter(function (s) { return !/^上一筆 /.test(s); })[0] || '' : '', mm;
+      if ((mm = /^R3H 主設定持有(多|空) (\d{4,6})（([\d:]+)）/.exec(t))) {
+        color = mm[1] === '多' ? 'var(--bz-up)' : 'var(--bz-down)';
+        big.appendChild(mk('b', '', 'R3H 持' + mm[1] + ' ' + px(num(mm[2]))));
+        big.appendChild(mk('span', '', mm[3] + ' 進場｜現價 ' + px(fut)));
+      } else if (/^R3H 主設定空手/.test(t)) {
+        big.appendChild(mk('b', '', 'R3H 空手'));
+        big.appendChild(mk('span', '', '等謝版 5 分 K 連續 5 根有 4 根同向確認'));
+      } else {
+        color = 'var(--bz-attn)';
+        big.appendChild(mk('b', '', 'R3H'));
+        big.appendChild(mk('span', '', t));
+      }
+      el.appendChild(big);
+    } else {                                   /* 有第 88 列、沒有主設定的結果（服務沒在更新、找不到檔、錯誤、盤外…） */
+      color = 'var(--bz-attn)';
+      big.appendChild(mk('b', '', 'R3H 暫停'));
+      big.appendChild(mk('span', '', o.bad ? '' : (o.w ? '服務有寫、但沒有主設定的結果（' + (o.stt || o.st) + '）' : '沒有可用的 R3H 結果') + '：Argon 不出新進場；持有中的單照停損、目標、收盤前平倉顧'));
+      el.appendChild(big);
+    }
+    if (o && !calm) color = 'var(--bz-attn)';
+    if (mode === '1') color = 'var(--bz-muted)';
+    el.style.setProperty('--r3-c', color);
+
+    var A = argonLine(o && !o.bad ? o : null, mode, pos, p), ag = mk('div', 'r3-ag' + (A[2] ? ' ' + A[2] : ''));
+    ag.appendChild(mk('b', '', A[0]));
+    ag.appendChild(document.createTextNode(A[1]));
+    el.appendChild(ag);
+
+    if (o && !o.bad && o.w) {
+      var bs = num(o.bs), ft = [];
+      if (o.bt) ft.push('謝版 ' + o.bt.slice(0, 5) + ' K：' + (SIG[o.bsig] || o.bsig || '—') + '（4/5 確認：' + (bs === 1 ? '多' : bs === -1 ? '空' : '沒有') + '）');
+      if (has) ft.push('本盤 R3H ' + (o.n || '0') + ' 筆 ' + sg(num(o.net) !== null ? num(o.net) : 0) + ' 點（研究價）');
+      if (o.last) ft.push('最後 ' + o.last);
+      if (ft.length) el.appendChild(mk('div', 'r3-ft', ft.join('・')));
+    }
+    el.hidden = false;
+  }
+
+  /* 價位梯子：R3H 主設定持有、Argon 沒跟（或影子）時畫 R3H 進場／停損／目標（期貨價 → 合成座標）。
+     R3H 的單不看調單區，所以做多／做空不再掛在調單區的說明上 */
+  function ladder(d, M) {
+    if (!M) return;
+    if (isR3h(d)) { M.long = { st: '', why: '' }; M.short = { st: '', why: '' }; }
+    var o = parse(d);
+    if (!o || o.bad || o.m === '0' || o.pid !== '1') return;
+    var pos = num(o.pos), e = num(o.ent);
+    if ((pos !== 1 && pos !== -1) || e === null || num(M.basis) === null) return;
+    var fol = num(o.a) === pos;
+    if (fol && M.pos) return;                  /* Argon 跟了：梯子已經畫 Argon 的進場／停損／目標 */
+    var nm = 'R3H 持' + side(pos), tail = fol ? '' : (o.m === '1' ? '（影子）' : '（Argon 沒跟）');
+    var add = function (f, line, t, tip) { if (f !== null && f > 1000) M.marks.push({ k: f - M.basis, fut: f, line: line, cls: 'mu', t: t, tip: tip }); };
+    add(e, 'r3e', nm + '：進場' + (o.et ? ' ' + o.et : '') + tail, 'R3H 主設定進場價（期貨價，研究價）');
+    add(num(o.stop), 'r3s', 'R3H 停損' + (o.arm === '1' ? '（已保本）' : ''), 'R3H 停損（期貨價）');
+    add(num(o.tgt), 'r3t', 'R3H 目標', 'R3H 目標（期貨價）');
+  }
+
+  window.BZ_R3H1463 = {
+    render: function (p) { last = p || null; draw(); },
+    ladder: ladder, parse: parse, isR3h: isR3h
+  };
+  setInterval(function () { try { draw(); } catch (e) {} }, 5000);   /* 面板重建時把卡放回去 */
+})();
+</script>
+<!-- Z31_BAOZ_R3H_UI_1_4_63_END -->
 </body>
 </html>
